@@ -1,0 +1,119 @@
+CREATE DATABASE gizicerdas;
+USE gizicerdas;
+
+-- Create tables
+CREATE TABLE puskesmas (
+  puskesmas_id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(150) NOT NULL,
+  address TEXT NOT NULL,
+  province VARCHAR(100) NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  district VARCHAR(100) NOT NULL,
+  village VARCHAR(100) NOT NULL,
+  phone_number VARCHAR(20),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE parents (
+  nik_parents VARCHAR(50) PRIMARY KEY,
+  puskesmas_id VARCHAR(50),
+  full_name VARCHAR(100) NOT NULL,
+  province VARCHAR(100) NOT NULL,
+  city VARCHAR(100) NOT NULL,
+  district VARCHAR(100) NOT NULL,
+  village VARCHAR(100) NOT NULL,
+  email VARCHAR(100) UNIQUE,
+  username VARCHAR(50) UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (puskesmas_id) REFERENCES puskesmas(puskesmas_id) ON DELETE SET NULL
+);
+
+CREATE TABLE children (
+  nik_anak VARCHAR(50) PRIMARY KEY,
+  nik_parents VARCHAR(50) NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  date_of_birth DATE NOT NULL,
+  gender ENUM ('Laki-laki', 'Perempuan') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (nik_parents) REFERENCES parents(nik_parents) ON DELETE CASCADE
+);
+
+CREATE TABLE puskesmas_employees (
+  employee_id VARCHAR(50) PRIMARY KEY,
+  puskesmas_id VARCHAR(50) NOT NULL,
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(100) UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM ('ADMIN', 'KEPALA_PUSKESMAS', 'DOKTER', 'STAFF', 'PERAWAT') NOT NULL,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (puskesmas_id) REFERENCES puskesmas(puskesmas_id) ON DELETE CASCADE
+);
+
+CREATE TABLE food_items (
+  food_id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE recipes (
+  recipe_id VARCHAR(50) PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  instructions TEXT NOT NULL,
+  cooking_time_minutes INTEGER,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE recipe_ingredients (
+  recipe_id VARCHAR(50),
+  food_id VARCHAR(50),
+  quantity VARCHAR(50) NOT NULL,
+  PRIMARY KEY (recipe_id, food_id),
+  FOREIGN KEY (recipe_id) REFERENCES recipes(recipe_id) ON DELETE CASCADE,
+  FOREIGN KEY (food_id) REFERENCES food_items(food_id) ON DELETE CASCADE
+);
+
+CREATE TABLE meal_plans (
+  plan_id VARCHAR(50) PRIMARY KEY,
+  nik_anak VARCHAR(50) NOT NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (nik_anak) REFERENCES children(nik_anak) ON DELETE CASCADE
+);
+
+CREATE TABLE meal_plan_details (
+  plan_detail_id VARCHAR(50) PRIMARY KEY,
+  plan_id VARCHAR(50) NOT NULL,
+  recipe_id VARCHAR(50) NOT NULL,
+  meal_date DATE NOT NULL,
+  meal_type ENUM ('Sarapan', 'Makan Siang', 'Makan Malam', 'Snack') NOT NULL,
+  FOREIGN KEY (plan_id) REFERENCES meal_plans(plan_id) ON DELETE CASCADE,
+  FOREIGN KEY (recipe_id) REFERENCES recipes(recipe_id) ON DELETE CASCADE
+);
+
+CREATE TABLE growth_records (
+  record_id VARCHAR(50) PRIMARY KEY,
+  nik_anak VARCHAR(50) NOT NULL,
+  record_date DATE NOT NULL,
+  weight_kg DECIMAL(5,2) NOT NULL,
+  height_cm DECIMAL(5,2) NOT NULL,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (nik_anak) REFERENCES children(nik_anak) ON DELETE CASCADE
+);
+
+-- Create indexes
+CREATE INDEX idx_child_user ON children(nik_parents);
+CREATE INDEX idx_record_child ON growth_records(nik_anak);
+CREATE INDEX idx_user_email ON parents(email);
+CREATE INDEX idx_user_puskesmas ON parents(puskesmas_id);
+CREATE INDEX idx_employee_puskesmas ON puskesmas_employees(puskesmas_id);
+CREATE INDEX plan_id ON meal_plan_details(plan_id);
+CREATE INDEX recipe_id ON meal_plan_details(recipe_id);
+CREATE INDEX food_id ON recipe_ingredients(food_id);

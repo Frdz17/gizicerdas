@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model children {
+  nik_anak       String           @id @db.VarChar(50)
+  nik_parents    String
+  name           String           @db.VarChar(100)
+  date_of_birth  DateTime         @db.Date
+  gender         children_gender
+  created_at     DateTime?        @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?        @default(now()) @db.Timestamp(0)
+  parents        parents          @relation(fields: [nik_parents], references: [nik_parents], onDelete: Cascade, onUpdate: NoAction, map: "children_ibfk_1")
+  growth_records growth_records[]
+  meal_plans     meal_plans[]
+
+  @@index([nik_parents], map: "idx_child_user")
+}
+
+model food_items {
+  food_id            String               @id @db.VarChar(50)
+  name               String               @db.VarChar(100)
+  description        String?              @db.Text
+  recipe_ingredients recipe_ingredients[]
+}
+
+model growth_records {
+  record_id   String    @id @db.VarChar(50)
+  nik_anak    String
+  record_date DateTime  @db.Date
+  weight_kg   Decimal   @db.Decimal(5, 2)
+  height_cm   Decimal   @db.Decimal(5, 2)
+  notes       String?   @db.Text
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+  children    children  @relation(fields: [nik_anak], references: [nik_anak], onDelete: Cascade, onUpdate: NoAction, map: "growth_records_ibfk_1")
+
+  @@index([nik_anak], map: "idx_record_child")
+}
+
+model meal_plan_details {
+  plan_detail_id String                      @id @db.VarChar(50)
+  plan_id        String                      @db.VarChar(50)
+  recipe_id      String                      @db.VarChar(50)
+  meal_date      DateTime                    @db.Date
+  meal_type      meal_plan_details_meal_type
+  meal_plans     meal_plans                  @relation(fields: [plan_id], references: [plan_id], onDelete: Cascade, onUpdate: NoAction, map: "meal_plan_details_ibfk_1")
+  recipes        recipes                     @relation(fields: [recipe_id], references: [recipe_id], onDelete: Cascade, onUpdate: NoAction, map: "meal_plan_details_ibfk_2")
+
+  @@index([plan_id], map: "plan_id")
+  @@index([recipe_id], map: "recipe_id")
+}
+
+model meal_plans {
+  plan_id           String              @id @db.VarChar(50)
+  nik_anak          String
+  start_date        DateTime            @db.Date
+  end_date          DateTime            @db.Date
+  notes             String?             @db.Text
+  created_at        DateTime?           @default(now()) @db.Timestamp(0)
+  meal_plan_details meal_plan_details[]
+  children          children            @relation(fields: [nik_anak], references: [nik_anak], onDelete: Cascade, onUpdate: NoAction, map: "meal_plans_ibfk_1")
+
+  @@index([nik_anak], map: "nik_anak")
+}
+
+model parents {
+  nik_parents   String     @id @db.VarChar(50)
+  puskesmas_id  String?    @db.VarChar(50)
+  full_name     String     @db.VarChar(100)
+  province      String
+  city          String
+  district      String
+  village       String
+  email         String     @unique(map: "email_parents") @db.VarChar(100)
+  username      String     @unique(map: "username") @db.VarChar(50)
+  password_hash String     @db.VarChar(255)
+  created_at    DateTime?  @default(now()) @db.Timestamp(0)
+  updated_at    DateTime?  @default(now()) @db.Timestamp(0)
+  children      children[]
+  puskesmas     puskesmas? @relation(fields: [puskesmas_id], references: [puskesmas_id], onUpdate: NoAction, map: "parents_ibfk_1")
+
+  @@index([email], map: "idx_user_email")
+  @@index([puskesmas_id], map: "idx_user_puskesmas")
+}
+
+model puskesmas {
+  puskesmas_id        String                @id @db.VarChar(50)
+  name                String                @db.VarChar(150)
+  address             String                @db.Text
+  province            String
+  city                String                @db.VarChar(100)
+  district            String                @db.VarChar(100)
+  village             String                @db.VarChar(100)
+  phone_number        String?               @db.VarChar(20)
+  created_at          DateTime?             @default(now()) @db.Timestamp(0)
+  parents             parents[]
+  puskesmas_employees puskesmas_employees[]
+}
+
+model puskesmas_employees {
+  employee_id   String                   @id @db.VarChar(50)
+  puskesmas_id  String                   @db.VarChar(50)
+  full_name     String                   @db.VarChar(100)
+  email         String                   @unique(map: "email_employee") @db.VarChar(100)
+  password_hash String                   @db.VarChar(255)
+  role          puskesmas_employees_role
+  is_active     Boolean                  @default(true)
+  created_at    DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at    DateTime?                @default(now()) @db.Timestamp(0)
+  puskesmas     puskesmas                @relation(fields: [puskesmas_id], references: [puskesmas_id], onDelete: Cascade, onUpdate: NoAction, map: "puskesmas_employees_ibfk_1")
+
+  @@index([puskesmas_id], map: "idx_employee_puskesmas")
+}
+
+model recipe_ingredients {
+  recipe_id  String     @db.VarChar(50)
+  food_id    String     @db.VarChar(50)
+  quantity   String     @db.VarChar(50)
+  recipes    recipes    @relation(fields: [recipe_id], references: [recipe_id], onDelete: Cascade, onUpdate: NoAction, map: "recipe_ingredients_ibfk_1")
+  food_items food_items @relation(fields: [food_id], references: [food_id], onDelete: Cascade, onUpdate: NoAction, map: "recipe_ingredients_ibfk_2")
+
+  @@id([recipe_id, food_id])
+  @@index([food_id], map: "food_id")
+}
+
+model recipes {
+  recipe_id            String               @id @db.VarChar(50)
+  name                 String               @db.VarChar(255)
+  instructions         String               @db.Text
+  cooking_time_minutes Int?
+  created_at           DateTime?            @default(now()) @db.Timestamp(0)
+  meal_plan_details    meal_plan_details[]
+  recipe_ingredients   recipe_ingredients[]
+}
+
+enum children_gender {
+  Laki_laki @map("Laki-laki")
+  Perempuan
+}
+
+enum puskesmas_employees_role {
+  ADMIN
+  KEPALA_PUSKESMAS
+  DOKTER
+  STAFF
+  PERAWAT
+}
+
+enum meal_plan_details_meal_type {
+  Sarapan
+  Makan_Siang @map("Makan Siang")
+  Makan_Malam @map("Makan Malam")
+  Snack
+}
